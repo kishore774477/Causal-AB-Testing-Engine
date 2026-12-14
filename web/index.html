@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Causal — A/B Testing & Causal Inference Engine</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Causal <span class="sub">A/B-testing &amp; causal inference engine</span></h1>
+  <p class="tagline">Sequential testing with alpha-spending, CUPED variance reduction, T-learner/X-learner
+  uplift modeling, and a Pearl backdoor-criterion DAG checker — all implemented from scratch and verified
+  against known textbook results, not asserted.</p>
+</header>
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="sequential">Sequential Testing</button>
+  <button class="tab-btn" data-tab="cuped">CUPED</button>
+  <button class="tab-btn" data-tab="uplift">Uplift Modeling</button>
+  <button class="tab-btn" data-tab="dag">DAG / Backdoor Criterion</button>
+</nav>
+<main>
+
+  <section class="tab-panel active" id="tab-sequential">
+    <div class="card">
+      <h2>Why this matters</h2>
+      <p>Peeking at an A/B test's p-value after every new batch of data and stopping as soon as it looks
+      significant inflates the false-positive rate far above the nominal 5% — a well-known but routinely
+      ignored trap. This runs both strategies thousands of times under a <em>true null</em> (no real effect)
+      and measures how often each one is wrong.</p>
+    </div>
+    <div class="metric-row" id="seq-metrics"></div>
+    <div class="card">
+      <h2>O'Brien-Fleming boundary vs. a fixed 1.96 threshold</h2>
+      <p class="hint">Monte-Carlo-calibrated boundary (not looked up from a table) — tighter early, relaxing
+      toward the nominal critical value at the final planned look.</p>
+      <svg id="seq-chart" viewBox="0 0 760 320" width="100%"></svg>
+    </div>
+    <div class="card">
+      <label>Number of planned looks (K): <input type="number" id="seq-k" value="10" min="2" max="20"></label>
+      <button id="seq-run">Re-run simulation</button>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-cuped">
+    <div class="card">
+      <h2>Why this matters</h2>
+      <p>CUPED uses a pre-experiment covariate correlated with the outcome to shrink the outcome's variance
+      before testing — same conclusion, tighter confidence interval, fewer samples needed. The theoretical
+      guarantee is an exact <code>1 - rho&sup2;</code> variance reduction; this measures it against that
+      prediction on real synthetic data.</p>
+    </div>
+    <div class="metric-row" id="cuped-metrics"></div>
+    <div class="card">
+      <h2>Confidence interval: raw vs. CUPED-adjusted</h2>
+      <svg id="cuped-chart" viewBox="0 0 760 160" width="100%"></svg>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-uplift">
+    <div class="card">
+      <h2>Why this matters</h2>
+      <p>Not every unit responds to treatment the same way. A T-learner fits separate outcome models per
+      arm and takes the difference; an X-learner cross-imputes treatment effects and blends them by
+      propensity. Both are evaluated against a <em>known</em> synthetic ground-truth effect.</p>
+    </div>
+    <div class="metric-row" id="uplift-metrics"></div>
+    <div class="card">
+      <h2>Predicted uplift vs. true heterogeneous effect (first 10 units)</h2>
+      <table id="uplift-table"></table>
+      <p class="hint" id="uplift-note"></p>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-dag">
+    <div class="card">
+      <h2>Why this matters</h2>
+      <p>Pearl's backdoor criterion says exactly which variables you must (and must not) control for to get
+      an unbiased causal estimate. Pick a canonical example below, or build your own DAG and test an
+      adjustment set.</p>
+    </div>
+    <div class="card">
+      <h2>Canonical examples</h2>
+      <div id="dag-examples"></div>
+    </div>
+    <div class="card">
+      <h2>Build your own DAG</h2>
+      <p class="hint">Edges, one per line, as <code>parent &gt; child</code>. Example: <code>Z &gt; T</code></p>
+      <textarea id="dag-edges" rows="5">Z > T
+Z > Y
+T > Y</textarea>
+      <div style="margin-top:8px;">
+        <label>Treatment <input type="text" id="dag-treatment" value="T" style="width:60px"></label>
+        <label>Outcome <input type="text" id="dag-outcome" value="Y" style="width:60px"></label>
+      </div>
+      <div style="margin-top:8px;">
+        <span class="hint">Adjustment set:</span>
+        <span id="dag-checkboxes"></span>
+      </div>
+      <button id="dag-check">Check backdoor criterion</button>
+      <div id="dag-result" style="margin-top:10px;"></div>
+      <svg id="dag-svg" viewBox="0 0 700 280" width="100%" style="margin-top:10px;">
+        <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+          <path d="M0,0 L6,3 L0,6 Z" fill="#8a96a3"></path>
+        </marker></defs>
+      </svg>
+    </div>
+  </section>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
